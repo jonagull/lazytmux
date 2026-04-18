@@ -384,55 +384,56 @@ const panelHeaderRows = 2
 
 func (m Model) handleMouse(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
 	x, y := msg.X, msg.Y
-
-	inLeftCol := x < m.leftColW
-	inSessions := inLeftCol && y < m.sessionsH
-	inConfigs := inLeftCol && y >= m.sessionsH
+	inPreview := m.leftColW > 0 && x >= m.leftColW
 
 	switch msg.Button {
 	case tea.MouseButtonWheelUp:
-		if inSessions {
-			m.focusPanel(PanelSessions)
-			m.sessions.MoveUp()
-		} else if inConfigs {
-			m.focusPanel(PanelConfigs)
-			m.configs.MoveUp()
-		} else {
+		if inPreview {
 			m.preview.ScrollUp(3)
+		} else {
+			// scroll up cycles the active panel's selection
+			if m.activePanel == PanelSessions {
+				m.sessions.MoveUp()
+			} else {
+				m.configs.MoveUp()
+			}
+			m.updatePreview()
 		}
-		m.updatePreview()
 		return m, nil
 
 	case tea.MouseButtonWheelDown:
-		if inSessions {
-			m.focusPanel(PanelSessions)
-			m.sessions.MoveDown()
-		} else if inConfigs {
-			m.focusPanel(PanelConfigs)
-			m.configs.MoveDown()
-		} else {
+		if inPreview {
 			m.preview.ScrollDown(3)
+		} else {
+			if m.activePanel == PanelSessions {
+				m.sessions.MoveDown()
+			} else {
+				m.configs.MoveDown()
+			}
+			m.updatePreview()
 		}
-		m.updatePreview()
 		return m, nil
 
 	case tea.MouseButtonLeft:
 		if msg.Action != tea.MouseActionPress {
 			return m, nil
 		}
-		if inSessions {
-			m.focusPanel(PanelSessions)
-			// y relative to the start of the sessions list content
-			itemY := y - panelHeaderRows
-			if itemY >= 0 {
-				m.sessions.ClickItem(itemY)
-			}
-			m.updatePreview()
-		} else if inConfigs {
-			m.focusPanel(PanelConfigs)
-			itemY := y - m.sessionsH - panelHeaderRows
-			if itemY >= 0 {
-				m.configs.ClickItem(itemY)
+		if m.leftColW == 0 {
+			return m, nil
+		}
+		if x < m.leftColW {
+			if y < m.sessionsH {
+				m.focusPanel(PanelSessions)
+				itemY := y - panelHeaderRows
+				if itemY >= 0 {
+					m.sessions.ClickItem(itemY)
+				}
+			} else {
+				m.focusPanel(PanelConfigs)
+				itemY := y - m.sessionsH - panelHeaderRows
+				if itemY >= 0 {
+					m.configs.ClickItem(itemY)
+				}
 			}
 			m.updatePreview()
 		}
